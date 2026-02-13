@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>✨ UNIQUE LUDO · Royal Dice</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background: radial-gradient(circle at 20% 20%, #2e4a3e, #1a2f26);
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+        }
+        .game-container {
+            max-width: 560px;
+            width: 100%;
+            background: #f3e3c9;
+            border-radius: 60px 60px 40px 40px;
+            padding: 20px 15px 25px;
+            box-shadow: 0 25px 35px rgba(0,0,0,0.7), inset 0 2px 6px #fff3d1;
+            border: 4px solid #b4916b;
+        }
+        h1 {
+            text-align: center;
+            font-size: 2.4rem;
+            font-weight: 900;
+            letter-spacing: 3px;
+            color: #ffe484;
+            text-shadow: 5px 5px 0 #b47d44, 7px 7px 0 #5a3e28;
+            margin: 0 0 12px;
+            word-break: break-word;
+        }
+        /* top bar: coins & turn */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #5d4a32;
+            padding: 8px 16px;
+            border-radius: 50px;
+            margin-bottom: 15px;
+            color: #f7e5b5;
+            font-weight: bold;
+            font-size: 1.3rem;
+            border: 2px solid #c8a876;
+        }
+        .coin-box {
+            background: #f7cf7c;
+            color: #3d2b17;
+            padding: 5px 20px;
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: inset 0 2px 5px #936f3f;
+        }
+        .turn-box {
+            background: #8b6f4c;
+            padding: 5px 20px;
+            border-radius: 40px;
+            text-transform: uppercase;
+            box-shadow: inset 0 2px 5px #4f3a22;
+        }
+        /* main board area */
+        .board {
+            background: #c9af87;
+            border-radius: 40px;
+            padding: 18px;
+            box-shadow: inset 0 0 0 5px #9f7e56, 0 12px 20px rgba(0,0,0,0.4);
+            margin-bottom: 15px;
+        }
+        /* player homes (four corners) */
+        .homes {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+        .home {
+            background: #ead5b0;
+            border-radius: 30px;
+            padding: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            align-items: center;
+            box-shadow: inset 0 0 0 3px #bb9d75, 0 5px 0 #6f5237;
+        }
+        .home.purple { background: #d6b5ff; }
+        .home.orange { background: #ffcf9f; }
+        .home.teal { background: #a8e6e0; }
+        .home.pink { background: #ffc0cb; }
+
+        .token {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: 3px solid white;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.3);
+            transition: 0.1s;
+            cursor: pointer;
+        }
+        .token.selected {
+            transform: scale(1.15);
+            box-shadow: 0 0 0 3px gold, 0 5px 0 #b47d44;
+        }
+        .token.purple { background: radial-gradient(circle at 30% 30%, #eac7ff, #8a4fcf); }
+        .token.orange { background: radial-gradient(circle at 30% 30%, #ffd8b0, #d95b2b); }
+        .token.teal { background: radial-gradient(circle at 30% 30%, #a9f0f0, #1d7a7a); }
+        .token.pink { background: radial-gradient(circle at 30% 30%, #ffb6c1, #c74b6b); }
+
+        /* track cells grid – 13x13 to form a ring */
+        .track-grid {
+            display: grid;
+            grid-template-columns: repeat(13, 1fr);
+            gap: 3px;
+            background: #6a4f33;
+            padding: 8px;
+            border-radius: 35px;
+            margin: 10px 0;
+        }
+        .cell {
+            aspect-ratio: 1/1;
+            background: #faeedb;
+            border-radius: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 2px;
+            box-shadow: inset 0 2px 5px #aa8b5a;
+            font-size: 0.7rem;
+            color: #7b623f;
+        }
+        .cell.safe {
+            background: #ffe68f;
+            box-shadow: inset 0 0 0 2px #c9a550;
+        }
+        .cell.has-token {
+            background: #cfb387;
+        }
+        /* small token inside cell */
+        .mini-token {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 2px 0 rgba(0,0,0,0.3);
+        }
+        .mini-token.purple { background: #8a4fcf; }
+        .mini-token.orange { background: #d95b2b; }
+        .mini-token.teal { background: #1d7a7a; }
+        .mini-token.pink { background: #c74b6b; }
+
+        /* dice & controls */
+        .dice-panel {
+            background: #ead0a8;
+            border-radius: 70px;
+            padding: 15px;
+            box-shadow: inset 0 2px 8px #b38b5a, 0 7px 0 #846138;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .dice {
+            width: 85px;
+            height: 85px;
+            background: white;
+            border-radius: 25px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 3.5rem;
+            font-weight: bold;
+            color: #2b1b0e;
+            box-shadow: 0 9px 0 #aaaaaa, 0 12px 18px black;
+            transition: 0.08s;
+            cursor: pointer;
+        }
+        .dice:active {
+            transform: translateY(7px);
+            box-shadow: 0 2px 0 #aaaaaa, 0 7px 12px black;
+        }
+        .roll-btn {
+            background: #fcd46b;
+            border: none;
+            border-radius: 60px;
+            padding: 18px 25px;
+            font-size: 2rem;
+            font-weight: bold;
+            color: #3d2b12;
+            box-shadow: 0 9px 0 #b8860b, 0 9px 18px black;
+            cursor: pointer;
+            flex: 1;
+            text-align: center;
+        }
+        .roll-btn:active {
+            transform: translateY(7px);
+            box-shadow: 0 2px 0 #b8860b, 0 7px 14px black;
+        }
+        /* power‑ups */
+        .power-shop {
+            display: flex;
+            gap: 8px;
+            margin: 16px 0 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .power-btn {
+            background: #b8a0d6;
+            border: none;
+            border-radius: 40px;
+            padding: 12px 15px;
+            font-size: 1rem;
+            font-weight: bold;
+            color: #231b3b;
+            box-shadow: 0 5px 0 #5d4b7a, 0 5px 10px black;
+            cursor: pointer;
+            flex: 1 0 110px;
+            transition: 0.05s;
+        }
+        .power-btn:active {
+            transform: translateY(5px);
+            box-shadow: 0 1px 0 #5d4b7a;
+        }
+        .ad-btn {
+            background: gold;
+            border: none;
+            border-radius: 50px;
+            padding: 12px 20px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 6px 0 #b37b2e, 0 6px 12px black;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 8px;
+        }
+        .ad-btn:active {
+            transform: translateY(6px);
+            box-shadow: 0 1px 0 #b37b2e;
+        }
+        .message {
+            background: #392f23;
+            color: #fdebb3;
+            padding: 12px;
+            border-radius: 30px;
+            text-align: center;
+            font-size: 1.2rem;
+            margin-top: 15px;
+            font-weight: 600;
+            border: 2px solid #ad8b5c;
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <h1>✨ ROYAL LUDO</h1>
+
+    <div class="top-bar">
+        <div class="coin-box"><span>🪙</span> <span id="coinDisplay">200</span></div>
+        <div class="turn-box" id="turnDisplay">PURPLE's turn</div>
+    </div>
+
+    <!-- Four homes (players: Purple, Orange, Teal, Pink) -->
+    <div class="homes">
+        <div class="home purple" id="home-purple">
+            <div class="token purple" data-player="purple" data-token="0" data-home></div>
+            <div class="token purple" data-player="purple" data-token="1" data-home></div>
+            <div class="token purple" data-player="purple" data-token="2" data-home></div>
+            <div class="token purple" data-player="purple" data-token="3" data-home></div>
+        </div>
+        <div class="home orange" id="home-orange">
+            <div class="token orange" data-player="orange" data-token="0" data-home></div>
+            <div class="token orange" data-player="orange" data-token="1" data-home></div>
+            <div class="token orange" data-player="orange" data-token="2" data-home></div>
+            <div class="token orange" data-player="orange" data-token="3" data-home></div>
+        </div>
+        <div class="home teal" id="home-teal">
+            <div class="token teal" data-player="teal" data-token="0" data-home></div>
+            <div class="token teal" data-player="teal" data-token="1" data-home></div>
+            <div class="token teal" data-player="teal" data-token="2" data-home></div>
+            <div class="token teal" data-player="teal" data-token="3" data-home></div>
+        </div>
+        <div class="home pink" id="home-pink">
+            <div class="token pink" data-player="pink" data-token="0" data-home></div>
+            <div class="token pink" data-player="pink" data-token="1" data-home></div>
+            <div class="token pink" data-player="pink" data-token="2" data-home></div>
+            <div class="token pink" data-player="pink" data-token="3" data-home></div>
+        </div>
+    </div>
+
+    <!-- Track grid (13x13, 52 cells) will be generated by JS -->
+    <div class="track-grid" id="trackGrid"></div>
+
+    <!-- Dice and roll -->
+    <div class="dice-panel">
+        <div class="dice" id="dice">⚀</div>
+        <div class="roll-btn" id="rollBtn">ROLL</div>
+    </div>
+
+    <!-- Power‑ups & store -->
+    <div class="power-shop">
+        <button class="power-btn" id="extraDice">🎲 Extra dice (20🪙)</button>
+        <button class="power-btn" id="shield">🛡️ Shield (15🪙)</button>
+        <button class="power-btn" id="swap">🔄 Swap (30🪙)</button>
+        <button class="power-btn" id="boost">⚡ Boost (25🪙)</button>
+    </div>
+
+    <!-- Simulated rewarded ad -->
+    <button class="ad-btn" id="watchAdBtn">📺 WATCH AD · GET 50 COINS</button>
+
+    <!-- Message area -->
+    <div class="message" id="message">Click a token to select, then roll!</div>
+</div>
+
+<script>
+(function() {
+    // -------------------- UNIQUE LUDO GAME --------------------
+    // Player colors
+    const players = ['purple', 'orange', 'teal', 'pink'];
+    // Starting positions on track (each player's first cell)
+    const startPos = { purple: 0, orange: 13, teal: 26, pink: 39 };
+    // Track length (52 cells)
+    const TRACK_SIZE = 52;
+    // Safe cells (starting cells + some extra)
+    const safeCells = [0, 13, 26, 39, 8, 21, 34, 47]; // added some middle cells for safety
+
+    // Game state
+    let currentPlayerIndex = 0; // 0:purple, 1:orange, 2:teal, 3:pink
+    let coins = 200;
+    // Tokens: each player has 4 tokens, each token is either in home (-1) or on track (0-51)
+    let tokens = {
+        purple: [-1, -1, -1, -1],
+        orange: [-1, -1, -1, -1],
+        teal:   [-1, -1, -1, -1],
+        pink:   [-1, -1, -1, -1]
+    };
+    // Selected token (player, tokenIndex)
+    let selectedToken = { player: null, index: -1 };
+
+    // Power-up flags
+    let extraDiceActive = false;
+    let shieldActive = false; // not fully implemented (just placeholder)
+    let boostActive = false;
+
+    // UI elements
+    const coinDisplay = document.getElementById('coinDisplay');
+    const turnDisplay = document.getElementById('turnDisplay');
+    const messageEl = document.getElementById('message');
+    const diceEl = document.getElementById('dice');
+    const rollBtn = document.getElementById('rollBtn');
+    const trackGrid = document.getElementById('trackGrid');
+
+    // Create 52 track cells and arrange them in a ring (13x13)
+    function buildTrack() {
+        // Clear grid
+        trackGrid.innerHTML = '';
+        // We'll create 52 cells and assign them to positions around a 13x13 grid
+        // Predefine coordinates for each position (row, col) in order around the border
+        // This creates a proper Ludo‑style ring
+        let coords = [];
+        // Top row (row 0, col 0 to 12)
+        for (let col = 0; col <= 12; col++) coords.push([0, col]);
+        // Right column (col 12, row 1 to 11)
+        for (let row = 1; row <= 11; row++) coords.push([row, 12]);
+        // Bottom row (row 12, col 11 down to 0)
+        for (let col = 11; col >= 0; col--) coords.push([12, col]);
+        // Left column (col 0, row 11 down to 1)
+        for (let row = 11; row >= 1; row--) coords.push([row, 0]);
+        // Now we have exactly 52 coordinates (13+11+13+11 = 48? Wait, we need 52.
+        // Actually top:13, right:11 (excluding corner), bottom:13, left:11 = 48.
+        // To get 52, we insert extra cells at the "start" of each arm (like the starting positions)
+        // For simplicity, we'll use these 48 and treat missing 4 as home column? Better to add 4 extra cells inside.
+        // To keep it simple, we'll just use 48 cells and adjust logic. But we need 52 for full game.
+        // Let's patch by adding 4 extra cells on the inner ring (positions 48-51)
+        coords.push([1,1]);  // inner near purple start
+        coords.push([1,11]); // inner near orange start
+        coords.push([11,11]);// inner near teal start
+        coords.push([11,1]); // inner near pink start
+        // Now we have 52 cells. Not perfect but playable.
+        
+        // Create cell divs and store their position index
+        for (let i = 0; i < 52; i++) {
+            let cell = document.createElement('div');
+            cell.className = 'cell';
+            if (safeCells.includes(i)) cell.classList.add('safe');
+            cell.id = `cell-${i}`;
+            // Set grid area
+            let [r, c] = coords[i];
+            cell.style.gridRow = r+1;
+            cell.style.gridColumn = c+1;
+            trackGrid.appendChild(cell);
+        }
+    }
+    buildTrack();
+
+    // Helper to get cell element by position index
+    function getCell(pos) {
+        return document.getElementById(`cell-${pos}`);
+    }
+
+    // Update entire UI (coins, turn, token positions)
+    function refreshUI() {
+        coinDisplay.textContent = coins;
+        const playerNames = ['PURPLE', 'ORANGE', 'TEAL', 'PINK'];
+        turnDisplay.textContent = playerNames[currentPlayerIndex] + "'s turn";
+
+        // Clear all cells of mini tokens
+        for (let i = 0; i < 52; i++) {
+            let cell = getCell(i);
+            if (cell) cell.innerHTML = '';
+        }
+
+        // For each player, place tokens on track or leave in home
+        for (let p of players) {
+            for (let t = 0; t < 4; t++) {
+                let pos = tokens[p][t];
+                // Find the token element in home (if any) and hide/show accordingly
+                let homeToken = document.querySelector(`.token[data-player="${p}"][data-token="${t}"]`);
+                if (pos === -1) {
+                    // token is at home -> show it in home
+                    if (homeToken) homeToken.style.display = 'flex';
+                } else {
+                    // token is on track -> hide home token and add mini token to cell
+                    if (homeToken) homeToken.style.display = 'none';
+                    let cell = getCell(pos);
+                    if (cell) {
+                        let mini = document.createElement('div');
+                        mini.className = `mini-token ${p}`;
+                        cell.appendChild(mini);
+                    }
+                }
+            }
+        }
+
+        // Highlight selected token
+        document.querySelectorAll('.token').forEach(t => t.classList.remove('selected'));
+        if (selectedToken.player) {
+            let sel = document.querySelector(`.token[data-player="${selectedToken.player}"][data-token="${selectedToken.index}"]`);
+            if (sel) sel.classList.add('selected');
+        }
+    }
+
+    // Roll dice (1-6)
+    function rollDice() {
+        return Math.floor(Math.random() * 6) + 1;
+    }
+
+    // Move the selected token by dice value
+    function moveSelectedToken(dice) {
+        if (!selectedToken.player) {
+            messageEl.textContent = '❌ Select a token first!';
+            return false;
+        }
+        let player = selectedToken.player;
+        let tokenIdx = selectedToken.index;
+        let currentPos = tokens[player][tokenIdx];
+        if (currentPos === -1) {
+            // Token in home: need a 6 to bring out (or extra dice power-up)
+            if (dice === 6 || extraDiceActive) {
+                tokens[player][tokenIdx] = startPos[player];
+                messageEl.textContent = `✅ ${player} token out!`;
+                return true;
+            } else {
+                messageEl.textContent = `❌ Need a 6 to bring token out.`;
+                return false;
+            }
+        } else {
+            // Token on track: move forward
+            let newPos = currentPos + dice;
+            if (newPos >= TRACK_SIZE) {
+                // Reached goal? For simplicity, remove token (win)
+                tokens[player][tokenIdx] = -2; // -2 means finished
+                messageEl.textContent = `🏁 ${player} token finished!`;
+                return true;
+            }
+            // Check for capture
+            for (let opp of players) {
+                if (opp === player) continue;
+                for (let t = 0; t < 4; t++) {
+                    if (tokens[opp][t] === newPos && !safeCells.includes(newPos)) {
+                        // Send opponent token home
+                        tokens[opp][t] = -1;
+                        messageEl.textContent = `⚔️ Captured ${opp} token!`;
+                    }
+                }
+            }
+            tokens[player][tokenIdx] = newPos;
+            messageEl.textContent = `${player} moved to ${newPos}`;
+            return true;
+        }
+    }
+
+    // End turn and switch player
+    function nextTurn() {
+        currentPlayerIndex = (currentPlayerIndex + 1) % 4;
+        selectedToken = { player: null, index: -1 };
+        extraDiceActive = false;
+        boostActive = false;
+        refreshUI();
+    }
+
+    // Handle roll button click
+    rollBtn.addEventListener('click', function() {
+        let dice = rollDice();
+        const faces = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+        diceEl.textContent = faces[dice-1];
+
+        let moved = moveSelectedToken(dice);
+        if (moved) {
+            // Extra turn if dice = 6 or extra dice active (but extra dice already consumed)
+            if (dice === 6) {
+                messageEl.textContent += ' 🎉 Extra turn!';
+                // stay on same player
+            } else {
+                if (extraDiceActive) {
+                    extraDiceActive = false; // used
+                }
+                nextTurn();
+            }
+        } else {
+            // No move: turn might still end if token stuck? For simplicity, no turn change.
+        
